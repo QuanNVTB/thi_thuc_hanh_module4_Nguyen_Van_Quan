@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản lý sản phẩm đấu giá</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body class="p-4">
+<div class="container">
+  <h2>Quản lý sản phẩm đấu giá</h2>
+
+  <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+  <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+  <!-- 🔍 FORM TÌM KIẾM -->
+  <form class="row g-2 mb-3" method="get" th:action="@{/products}">
+    <div class="col-md-4">
+      <input type="text" name="name" class="form-control" placeholder="Tên sản phẩm" th:value="${name}">
+    </div>
+    <div class="col-md-3">
+      <input type="number" name="minPrice" class="form-control" placeholder="Giá bắt đầu (VND)" th:value="${minPrice}">
+    </div>
+    <div class="col-md-3">
+      <select name="cid" class="form-select">
+        <option value="">-- Chọn loại --</option>
+        <option th:each="c : ${categories}"
+                th:value="${c.id}"
+                th:text="${c.name}"
+                th:selected="${c.id == cid}">
+        </option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-primary">Tìm kiếm</button>
+    </div>
+  </form>
+
+  <div class="mb-3">
+    <a class="btn btn-success" href="/products/add">Thêm sản phẩm</a>
+    <button id="deleteSelected" class="btn btn-danger">Xóa chọn</button>
+  </div>
+
+  <!-- 🗑️ FORM XÓA -->
+  <form id="deleteForm" th:action="@{/products/delete}" method="post">
+    <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
+    <table class="table table-bordered">
+      <thead>
+      <tr>
+        <th>STT</th>
+        <th>Chọn</th>
+        <th>Tên sản phẩm</th>
+        <th>Giá khởi điểm</th>
+        <th>Loại sản phẩm</th>
+        <th>Tình trạng</th>
+        <th>Sửa</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="prod, iterStat : ${productPage.content}">
+        <td th:text="${iterStat.index + 1 + (currentPage * 5)}"></td>
+        <td><input type="checkbox" name="ids" th:value="${prod.id}" class="chk"/></td>
+        <td th:text="${prod.name}"></td>
+        <td th:text="${T(java.lang.String).format('%,.0f VND', prod.price)}"></td>
+        <td th:text="${prod.category != null ? prod.category.name : 'N/A'}"></td>
+        <td th:text="${prod.status}"></td>
+        <td><a th:href="@{|/products/edit/${prod.id}|}" class="btn btn-sm btn-primary">Sửa</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </form>
+
+  <!-- 📄 PHÂN TRANG -->
+  <nav>
+    <ul class="pagination">
+      <li class="page-item" th:classappend="${currentPage == 0}? 'disabled'">
+        <a class="page-link" th:href="@{/products(page=${currentPage-1}, name=${name}, minPrice=${minPrice}, cid=${cid})}">Previous</a>
+      </li>
+      <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages-1)}" th:classappend="${i==currentPage}? 'active'">
+        <a class="page-link" th:href="@{/products(page=${i}, name=${name}, minPrice=${minPrice}, cid=${cid})}" th:text="${i+1}"></a>
+      </li>
+      <li class="page-item" th:classappend="${currentPage +1 >= totalPages}? 'disabled'">
+        <a class="page-link" th:href="@{/products(page=${currentPage+1}, name=${name}, minPrice=${minPrice}, cid=${cid})}">Next</a>
+      </li>
+    </ul>
+  </nav>
+
+</div>
+
+<!-- ✅ SCRIPT HỖ TRỢ -->
+<script>
+  // xác nhận xóa
+  document.getElementById('deleteSelected').addEventListener('click', function(){
+    const checked = Array.from(document.querySelectorAll('.chk')).filter(c => c.checked);
+    if (checked.length === 0) {
+      alert('Vui lòng chọn ít nhất 1 sản phẩm để xóa.');
+      return;
+    }
+    if (confirm('Bạn có muốn xóa tất cả sản phẩm đã chọn?')) {
+      document.getElementById('deleteForm').submit();
+    }
+  });
+</script>
+</body>
+</html>
